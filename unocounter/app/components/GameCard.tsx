@@ -1,7 +1,11 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import { Game } from "../types/game";
 import Button from "./Button";
+import Toast from "./Toast";
+import { useShareResults } from "../hooks/useShareResults";
 
 interface GameCardProps {
   game: Game;
@@ -9,6 +13,9 @@ interface GameCardProps {
 }
 
 export default function GameCard({ game, onDelete }: GameCardProps) {
+  const { shareResults, toastMessage, isSharing, clearToast } =
+    useShareResults();
+
   const formatDate = (date: Date) => {
     return new Intl.DateTimeFormat("en-US", {
       month: "short",
@@ -23,7 +30,7 @@ export default function GameCard({ game, onDelete }: GameCardProps) {
   const getWinner = () => {
     if (!game.players.length) return null;
     return game.players.reduce((prev, current) =>
-      prev.totalScore < current.totalScore ? prev : current
+      prev.totalScore <= current.totalScore ? prev : current
     );
   };
 
@@ -84,12 +91,25 @@ export default function GameCard({ game, onDelete }: GameCardProps) {
           </Button>
         </Link>
 
+        {!game.isActive && (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void shareResults(game)}
+            disabled={isSharing}
+          >
+            Share
+          </Button>
+        )}
+
         {onDelete && (
           <Button variant="danger" size="sm" onClick={() => onDelete(game.id)}>
             Delete
           </Button>
         )}
       </div>
+
+      <Toast message={toastMessage} onDismiss={clearToast} />
     </div>
   );
 }

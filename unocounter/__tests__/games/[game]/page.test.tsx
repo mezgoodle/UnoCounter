@@ -525,5 +525,147 @@ describe("GamePage", () => {
     expect(
       screen.queryByRole("button", { name: "End Game" }),
     ).not.toBeInTheDocument();
+
+    // Final game summary and Share button should be visible
+    expect(screen.getByText("Final Game Summary")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Share" })).toBeInTheDocument();
+  });
+
+  describe("Share functionality on finished GamePage", () => {
+    const originalShare = navigator.share;
+    const originalClipboard = navigator.clipboard;
+
+    afterEach(() => {
+      Object.defineProperty(navigator, "share", {
+        configurable: true,
+        writable: true,
+        value: originalShare,
+      });
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        writable: true,
+        value: originalClipboard,
+      });
+      jest.restoreAllMocks();
+    });
+
+    test("does not render Share button or summary when game is active", async () => {
+      mockedGetGame.mockReturnValue(mockGame);
+      renderWithTheme(<GamePage />);
+
+      await waitFor(() => {
+        expect(screen.getByText("Active")).toBeInTheDocument();
+      });
+
+      expect(
+        screen.queryByText("Final Game Summary"),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Share" }),
+      ).not.toBeInTheDocument();
+    });
+
+    test("shares finished game via navigator.share when supported", async () => {
+      const shareMock = jest.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, "share", {
+        configurable: true,
+        writable: true,
+        value: shareMock,
+      });
+
+      const finishedGame = { ...mockGame, isActive: false };
+      mockedGetGame.mockReturnValue(finishedGame);
+
+      renderWithTheme(<GamePage />);
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole("button", { name: "Share" }),
+        ).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Share" }));
+
+      await waitFor(() => {
+        expect(shareMock).toHaveBeenCalledWith({
+          title: "UNO Game Results!",
+          text: expect.stringContaining("🏆 Winner: Alice (10 points)"),
+        });
+      });
+    });
+
+    test("copies finished game results to clipboard and shows toast when navigator.share is unavailable", async () => {
+      const writeTextMock = jest.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, "share", {
+        configurable: true,
+        writable: true,
+        value: undefined,
+      });
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        writable: true,
+        value: { writeText: writeTextMock },
+      });
+
+      const finishedGame = { ...mockGame, isActive: false, players: [] };
+      mockedGetGame.mockReturnValue(finishedGame);
+
+      renderWithTheme(<GamePage />);
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole("button", { name: "Share" }),
+        ).toBeInTheDocument();
+      });
+
+      expect(
+        screen.getByText("Game completed with 0 rounds."),
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Share" }));
+
+      await waitFor(() => {
+        expect(writeTextMock).toHaveBeenCalledTimes(1);
+        expect(
+          screen.getByText("Results copied to clipboard!"),
+        ).toBeInTheDocument();
+      });
+    });
+
+    test("handles AbortError gracefully on GamePage", async () => {
+      const consoleErrorSpy = jest
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
+      const abortError = Object.assign(new Error("Cancelled"), {
+        name: "AbortError",
+      });
+      const shareMock = jest.fn().mockRejectedValue(abortError);
+      Object.defineProperty(navigator, "share", {
+        configurable: true,
+        writable: true,
+        value: shareMock,
+      });
+
+      const finishedGame = { ...mockGame, isActive: false };
+      mockedGetGame.mockReturnValue(finishedGame);
+
+      renderWithTheme(<GamePage />);
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole("button", { name: "Share" }),
+        ).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Share" }));
+
+      await waitFor(() => {
+        expect(shareMock).toHaveBeenCalledTimes(1);
+      });
+      expect(consoleErrorSpy).not.toHaveBeenCalled();
+      expect(
+        screen.queryByText("Results copied to clipboard!"),
+      ).not.toBeInTheDocument();
+    });
   });
 });
