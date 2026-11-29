@@ -27,25 +27,40 @@ export function useShareResults() {
     };
   }, []);
 
+  const showToast = useCallback(
+    (message: string) => {
+      clearToast();
+      setToastMessage(message);
+      timeoutRef.current = setTimeout(() => {
+        setToastMessage(null);
+        timeoutRef.current = null;
+      }, TOAST_DURATION_MS);
+    },
+    [clearToast],
+  );
+
   const shareResults = useCallback(
-    async (game: Game, appUrl?: string): Promise<ShareResult> => {
+    async (game: Game): Promise<ShareResult> => {
       setIsSharing(true);
       try {
-        const result = await shareGameSummary(game, appUrl);
+        const result = await shareGameSummary(game);
         if (result.status === "copied") {
-          clearToast();
-          setToastMessage("Results copied to clipboard!");
-          timeoutRef.current = setTimeout(() => {
-            setToastMessage(null);
-            timeoutRef.current = null;
-          }, TOAST_DURATION_MS);
+          showToast("Results copied to clipboard!");
+        } else if (result.status === "unsupported") {
+          showToast(
+            "Sharing is not supported in this browser. Please copy the scores manually.",
+          );
+        } else if (result.status === "error") {
+          showToast(
+            "Could not share or copy results. Please check clipboard permissions and try again.",
+          );
         }
         return result;
       } finally {
         setIsSharing(false);
       }
     },
-    [clearToast],
+    [showToast],
   );
 
   return {

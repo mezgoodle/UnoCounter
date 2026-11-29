@@ -9,6 +9,7 @@ import ScoreChart from "../../components/ScoreChart";
 import ThemeToggle from "../../components/ThemeToggle";
 import Toast from "../../components/Toast";
 import { useShareResults } from "../../hooks/useShareResults";
+import { getWinner } from "../../lib/share";
 import { Game } from "../../types/game";
 import {
   getGame,
@@ -174,15 +175,7 @@ export default function GamePage() {
     );
   }
 
-  const getWinner = () => {
-    if (!game.players.length) return null;
-    return game.players.reduce(
-      (prev: Game["players"][0], current: Game["players"][0]) =>
-        prev.totalScore <= current.totalScore ? prev : current,
-    );
-  };
-
-  const winner = getWinner();
+  const winner = getWinner(game.players);
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">

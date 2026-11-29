@@ -127,4 +127,75 @@ describe("useShareResults", () => {
     });
     unmount();
   });
+
+  test("shows failure toast when clipboard write fails (error status)", async () => {
+    const writeTextMock = jest
+      .fn()
+      .mockRejectedValue(new Error("Clipboard denied"));
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      writable: true,
+      value: undefined,
+    });
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      writable: true,
+      value: { writeText: writeTextMock },
+    });
+
+    const { result } = renderHook(() => useShareResults());
+
+    await act(async () => {
+      const shareResult = await result.current.shareResults(mockGame);
+      expect(shareResult.status).toBe("error");
+    });
+
+    expect(result.current.toastMessage).toBe(
+      "Could not share or copy results. Please check clipboard permissions and try again.",
+    );
+  });
+
+  test("shows unsupported toast when neither share nor clipboard is available", async () => {
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      writable: true,
+      value: undefined,
+    });
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      writable: true,
+      value: undefined,
+    });
+
+    const { result } = renderHook(() => useShareResults());
+
+    await act(async () => {
+      const shareResult = await result.current.shareResults(mockGame);
+      expect(shareResult.status).toBe("unsupported");
+    });
+
+    expect(result.current.toastMessage).toBe(
+      "Sharing is not supported in this browser. Please copy the scores manually.",
+    );
+  });
+
+  test("keeps cancelled status silent without setting toastMessage", async () => {
+    const abortError = Object.assign(new Error("Cancelled"), {
+      name: "AbortError",
+    });
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      writable: true,
+      value: jest.fn().mockRejectedValue(abortError),
+    });
+
+    const { result } = renderHook(() => useShareResults());
+
+    await act(async () => {
+      const shareResult = await result.current.shareResults(mockGame);
+      expect(shareResult.status).toBe("cancelled");
+    });
+
+    expect(result.current.toastMessage).toBeNull();
+  });
 });

@@ -6,6 +6,7 @@ import { Game } from "../types/game";
 import Button from "./Button";
 import Toast from "./Toast";
 import { useShareResults } from "../hooks/useShareResults";
+import { getWinner } from "../lib/share";
 
 interface GameCardProps {
   game: Game;
@@ -26,13 +27,7 @@ export default function GameCard({ game, onDelete }: GameCardProps) {
   };
 
   const getTotalRounds = () => game.rounds.length;
-
-  const getWinner = () => {
-    if (!game.players.length) return null;
-    return game.players.reduce((prev, current) =>
-      prev.totalScore <= current.totalScore ? prev : current
-    );
-  };
+  const winner = getWinner(game.players);
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 border border-gray-200 dark:border-gray-700">
@@ -75,11 +70,11 @@ export default function GameCard({ game, onDelete }: GameCardProps) {
         </div>
       </div>
 
-      {!game.isActive && getWinner() && (
+      {!game.isActive && winner && (
         <div className="mb-4 p-3 bg-yellow-50 dark:bg-yellow-900/30 rounded-md">
           <p className="text-sm text-yellow-800 dark:text-yellow-200">
-            🏆 Winner: <strong>{getWinner()?.name}</strong> (
-            {getWinner()?.totalScore} points)
+            🏆 Winner: <strong>{winner.name}</strong> (
+            {winner.totalScore} points)
           </p>
         </div>
       )}

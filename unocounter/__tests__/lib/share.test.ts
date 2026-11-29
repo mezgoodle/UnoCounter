@@ -1,4 +1,8 @@
-import { formatGameResults, shareGameSummary } from "../../app/lib/share";
+import {
+  formatGameResults,
+  getWinner,
+  shareGameSummary,
+} from "../../app/lib/share";
 import { Game } from "../../app/types/game";
 
 const baseGame: Game = {
@@ -32,6 +36,22 @@ describe("share utility", () => {
       value: originalClipboard,
     });
     jest.restoreAllMocks();
+  });
+
+  describe("getWinner", () => {
+    test("returns null when players array is empty", () => {
+      expect(getWinner([])).toBeNull();
+    });
+
+    test("returns player with lowest score and keeps earlier player on ties", () => {
+      expect(getWinner(baseGame.players)?.name).toBe("Alice");
+      expect(
+        getWinner([
+          { id: "p1", name: "Alice", totalScore: 20 },
+          { id: "p2", name: "Bob", totalScore: 20 },
+        ])?.name,
+      ).toBe("Alice");
+    });
   });
 
   describe("formatGameResults", () => {

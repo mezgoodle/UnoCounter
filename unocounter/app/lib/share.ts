@@ -1,4 +1,4 @@
-import { Game } from "../types/game";
+import { Game, Player } from "../types/game";
 
 export type ShareStatus =
   | "shared"
@@ -10,6 +10,16 @@ export type ShareStatus =
 export interface ShareResult {
   status: ShareStatus;
   text: string;
+}
+
+/**
+ * Returns the current UNO winner (lowest totalScore; ties keep the earlier player).
+ */
+export function getWinner(players: Player[]): Player | null {
+  if (!players.length) return null;
+  return players.reduce((prev, current) =>
+    prev.totalScore <= current.totalScore ? prev : current,
+  );
 }
 
 /**
