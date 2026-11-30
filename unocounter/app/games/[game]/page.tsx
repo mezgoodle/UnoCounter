@@ -7,6 +7,9 @@ import Button from "../../components/Button";
 import Calculator from "../../components/Calculator";
 import ScoreChart from "../../components/ScoreChart";
 import ThemeToggle from "../../components/ThemeToggle";
+import Toast from "../../components/Toast";
+import { useShareResults } from "../../hooks/useShareResults";
+import { getWinner } from "../../lib/share";
 import { Game } from "../../types/game";
 import {
   getGame,
@@ -31,6 +34,8 @@ export default function GamePage() {
   const [activeCalculatorPlayerId, setActiveCalculatorPlayerId] = useState<
     string | null
   >(null);
+  const { shareResults, toastMessage, isSharing, clearToast } =
+    useShareResults();
 
   const gameId = params.game as string;
 
@@ -170,13 +175,7 @@ export default function GamePage() {
     );
   }
 
-  const getWinner = () => {
-    if (!game.players.length) return null;
-    return game.players.reduce(
-      (prev: Game["players"][0], current: Game["players"][0]) =>
-        prev.totalScore < current.totalScore ? prev : current,
-    );
-  };
+  const winner = getWinner(game.players);
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -289,6 +288,36 @@ export default function GamePage() {
             </div>
           </div>
         </div>
+
+        {/* Final Game Summary */}
+        {!game.isActive && (
+          <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg shadow-md p-6 mb-8">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-1">
+                  Final Game Summary
+                </h2>
+                {winner ? (
+                  <p className="text-yellow-800 dark:text-yellow-200 font-medium">
+                    🏆 Winner: <strong>{winner.name}</strong> ({winner.totalScore} points)
+                  </p>
+                ) : (
+                  <p className="text-gray-600 dark:text-gray-400">
+                    Game completed with {game.rounds.length} rounds.
+                  </p>
+                )}
+              </div>
+              <Button
+                variant="primary"
+                onClick={() => void shareResults(game)}
+                disabled={isSharing}
+                className="w-full sm:w-auto"
+              >
+                Share
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* Score Form */}
         {showScoreForm && game.isActive && (
@@ -413,7 +442,7 @@ export default function GamePage() {
                     {player.name}
                   </span>
                   {game.dealerId === player.id && <DealerBadge />}
-                  {getWinner()?.id === player.id && (
+                  {winner?.id === player.id && (
                     <span className="text-yellow-600">🏆</span>
                   )}
                 </div>
@@ -478,6 +507,7 @@ export default function GamePage() {
           </div>
         )}
       </div>
+      <Toast message={toastMessage} onDismiss={clearToast} />
     </div>
   );
 }
