@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import CreateGameForm from "./components/CreateGameForm";
 import GameCard from "./components/GameCard";
 import Button from "./components/Button";
@@ -30,7 +31,12 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <div className="max-w-6xl mx-auto px-4 py-8">
-        <div className="flex justify-end mb-4">
+        <div className="flex justify-end items-center gap-3 mb-4">
+          <Link href="/players">
+            <Button variant="secondary" size="sm">
+              👥 Players
+            </Button>
+          </Link>
           <ThemeToggle />
         </div>
 

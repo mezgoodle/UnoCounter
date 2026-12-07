@@ -2,6 +2,7 @@ export interface Player {
   id: string;
   name: string;
   totalScore: number;
+  profileId?: string;
 }
 
 export interface Round {
@@ -20,10 +21,17 @@ export interface Game {
   updatedAt: Date;
   isActive: boolean;
   maxScore?: number;
+  statsRecorded?: boolean;
+}
+
+export interface CreateGamePlayerInput {
+  name: string;
+  profileId?: string;
 }
 
 export interface CreateGameData {
   playerNames: string[];
+  players?: CreateGamePlayerInput[];
   maxScore?: number;
 }
 

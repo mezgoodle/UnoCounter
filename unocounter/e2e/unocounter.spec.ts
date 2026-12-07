@@ -158,4 +158,59 @@ test.describe("Uno Counter E2E Flow", () => {
     await expect(page.locator("text=Finished")).toBeVisible();
     await expect(page.getByRole("button", { name: "Add Round Scores" })).not.toBeVisible();
   });
+
+  test("should manage player profiles, track lifetime stats, and preserve game history on delete", async ({ page }) => {
+    await page.goto("/");
+
+    // 1. Navigate to Players view and create a profile
+    await page.getByRole("link", { name: /Players/i }).click();
+    await expect(page).toHaveURL(/\/players$/);
+
+    await page.getByLabel("New player profile name").fill("Alice");
+    await page.getByRole("button", { name: "Add Profile" }).click();
+    await expect(page.getByRole("heading", { name: "Alice" })).toBeVisible();
+
+    // 2. Return home, start a game selecting Alice and saving Bob as a new profile
+    await page.getByRole("link", { name: /Back to Games/i }).click();
+    await page.getByRole("button", { name: "Create Your First Game" }).click();
+
+    await page.getByRole("button", { name: "+ Alice" }).click();
+    await page.getByPlaceholder("Player 2").fill("Bob");
+    await page.getByLabel("Save to player profiles").check();
+    await page.getByRole("button", { name: "Start Game" }).click();
+
+    await expect(page).toHaveURL(/\/games\/.+/);
+
+    // 3. Play one round (Alice 10, Bob 40) and end the game
+    await page.getByRole("button", { name: "Add Round Scores" }).click();
+    const aliceInput = page.locator("label").filter({ hasText: /^Alice/ }).locator("..").locator("input[type='number']");
+    const bobInput = page.locator("label").filter({ hasText: /^Bob/ }).locator("..").locator("input[type='number']");
+    await aliceInput.fill("10");
+    await bobInput.fill("40");
+    await page.getByRole("button", { name: "Submit Round" }).click();
+
+    page.once("dialog", async (dialog) => {
+      await dialog.accept();
+    });
+    await page.getByRole("button", { name: "End Game" }).click();
+    await expect(page.locator("text=Finished")).toBeVisible();
+
+    // 4. Verify lifetime stats on /players
+    await page.goto("/players");
+    await expect(page.getByRole("heading", { name: "Alice" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Bob" })).toBeVisible();
+    await expect(page.locator("text=100%")).toBeVisible();
+
+    // 5. Delete Alice's profile and verify finished game history on / still shows Alice
+    page.once("dialog", async (dialog) => {
+      await dialog.accept();
+    });
+    await page.getByRole("button", { name: "Delete" }).first().click();
+    await expect(page.getByRole("heading", { name: "Alice" })).not.toBeVisible();
+
+    await page.goto("/");
+    await expect(page.locator("text=Finished Games (1)")).toBeVisible();
+    await expect(page.locator("text=Alice")).toBeVisible();
+    await expect(page.locator("text=Bob")).toBeVisible();
+  });
 });

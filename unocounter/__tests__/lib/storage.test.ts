@@ -8,6 +8,10 @@ import {
   endGame,
   deleteGame,
 } from "../../app/lib/storage";
+import {
+  createPlayerProfile,
+  getPlayerProfiles,
+} from "../../app/lib/playerStorage";
 import { Game } from "../../app/types/game";
 
 const localStorageMock = (() => {
@@ -334,6 +338,75 @@ describe("Storage Library", () => {
       const games = getGames();
       expect(games).toHaveLength(1);
       expect(games[0].id).toBe(game2.id);
+    });
+  });
+
+  describe("player profile statistics integration", () => {
+    test("endGame updates stats once for linked player profiles", () => {
+      const alice = createPlayerProfile("Alice").profile!;
+      const bob = createPlayerProfile("Bob").profile!;
+
+      const game = createGame({
+        playerNames: ["Alice", "Bob"],
+        players: [
+          { name: "Alice", profileId: alice.id },
+          { name: "Bob", profileId: bob.id },
+        ],
+      });
+
+      addRound(game.id, {
+        scores: [
+          { playerId: game.players[0].id, score: 15 },
+          { playerId: game.players[1].id, score: 60 },
+        ],
+      });
+
+      endGame(game.id);
+      // Calling endGame a second time must not double-count
+      endGame(game.id);
+
+      const profiles = getPlayerProfiles();
+      expect(profiles[0].stats).toEqual({
+        gamesPlayed: 1,
+        wins: 1,
+        bestScore: 15,
+        worstScore: 15,
+      });
+      expect(profiles[1].stats).toEqual({
+        gamesPlayed: 1,
+        wins: 0,
+        bestScore: 60,
+        worstScore: 60,
+      });
+    });
+
+    test("addRound reaching maxScore automatically updates profile stats", () => {
+      const alice = createPlayerProfile("Alice").profile!;
+      const bob = createPlayerProfile("Bob").profile!;
+
+      const game = createGame({
+        playerNames: ["Alice", "Bob"],
+        players: [
+          { name: "Alice", profileId: alice.id },
+          { name: "Bob", profileId: bob.id },
+        ],
+        maxScore: 100,
+      });
+
+      const updated = addRound(game.id, {
+        scores: [
+          { playerId: game.players[0].id, score: 25 },
+          { playerId: game.players[1].id, score: 110 },
+        ],
+      });
+
+      expect(updated?.isActive).toBe(false);
+      expect(updated?.statsRecorded).toBe(true);
+
+      const profiles = getPlayerProfiles();
+      expect(profiles[0].stats.wins).toBe(1);
+      expect(profiles[1].stats.wins).toBe(0);
+      expect(profiles[1].stats.worstScore).toBe(110);
     });
   });
 });
