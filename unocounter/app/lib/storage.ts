@@ -1,4 +1,11 @@
-import { Game, CreateGameData, AddRoundData, Round } from "../types/game";
+import {
+  Game,
+  CreateGameData,
+  CreateGamePlayerInput,
+  AddRoundData,
+  Round,
+} from "../types/game";
+import { recordGameStats } from "./playerStorage";
 
 const GAMES_STORAGE_KEY = "unocounter_games";
 
@@ -53,12 +60,18 @@ export const createGame = (data: CreateGameData): Game => {
       ? data.maxScore
       : undefined;
 
+  const playerInputs: CreateGamePlayerInput[] =
+    data.players && data.players.length > 0
+      ? data.players
+      : data.playerNames.map((name) => ({ name }));
+
   const newGame: Game = {
     id: generateId(),
-    players: data.playerNames.map((name) => ({
+    players: playerInputs.map((player) => ({
       id: generateId(),
-      name,
+      name: player.name,
       totalScore: 0,
+      ...(player.profileId ? { profileId: player.profileId } : {}),
     })),
     currentTurn: 1,
     dealerId: "",
@@ -162,6 +175,8 @@ export const addRound = (gameId: string, data: AddRoundData): Game | null => {
 
   const hasReachedMaxScore = game.maxScore !== undefined &&
     updatedPlayers.some((player) => player.totalScore >= (game.maxScore as number));
+  const shouldRecordStats =
+    game.isActive && hasReachedMaxScore && !game.statsRecorded;
 
   const updatedGame: Game = {
     ...game,
@@ -170,11 +185,16 @@ export const addRound = (gameId: string, data: AddRoundData): Game | null => {
     dealerId: nextDealerId,
     rounds: [...game.rounds, newRound],
     isActive: hasReachedMaxScore ? false : game.isActive,
+    ...(shouldRecordStats ? { statsRecorded: true } : {}),
     updatedAt: new Date(),
   };
 
   games[gameIndex] = updatedGame;
   saveGames(games);
+
+  if (shouldRecordStats) {
+    recordGameStats(updatedGame);
+  }
 
   return updatedGame;
 };
@@ -236,14 +256,22 @@ export const endGame = (gameId: string): Game | null => {
 
   if (gameIndex === -1) return null;
 
+  const game = games[gameIndex];
+  const shouldRecordStats = game.isActive && !game.statsRecorded;
+
   const updatedGame: Game = {
-    ...games[gameIndex],
+    ...game,
     isActive: false,
+    ...(shouldRecordStats ? { statsRecorded: true } : {}),
     updatedAt: new Date(),
   };
 
   games[gameIndex] = updatedGame;
   saveGames(games);
+
+  if (shouldRecordStats) {
+    recordGameStats(updatedGame);
+  }
 
   return updatedGame;
 };

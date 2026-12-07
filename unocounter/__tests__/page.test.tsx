@@ -65,6 +65,10 @@ describe("Home Page", () => {
     expect(
       screen.getByRole("heading", { name: /UNO Score Tracker/i })
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Players/i })).toHaveAttribute(
+      "href",
+      "/players"
+    );
     expect(screen.getByText(/No games yet/i)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /Create Your First Game/i })
